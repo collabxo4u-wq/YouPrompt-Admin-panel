@@ -1,0 +1,524 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'collabxo4u@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidContentType(ct) {
+      return ct is string && ct in ['youtube', 'image'];
+    }
+
+    function isValidPrompt(data) {
+      return data.keys().hasAll([
+        'title',
+        'description',
+        'contentType',
+        'category',
+        'promptText',
+        'active',
+        'featured',
+        'sortOrder',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title',
+        'description',
+        'contentType',
+        'category',
+        'categories',
+        'thumbnailUrl',
+        'videoUrl',
+        'drawableKey',
+        'promptText',
+        'toolName',
+        'toolUrl',
+        'referenceVideoUrl',
+        'referenceVideoTitle',
+        'referenceVideoThumbnailUrl',
+        'active',
+        'featured',
+        'featuredOrder',
+        'showOnHome',
+        'sortOrder',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 500 &&
+      data.description is string && data.description.size() <= 5000 &&
+      isValidContentType(data.contentType) &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 120 &&
+      (!('categories' in data) || (
+        data.categories is list &&
+        data.categories.size() >= 1 &&
+        data.categories.size() <= 20 &&
+        data.categories[0] is string &&
+        data.categories[0].size() >= 1 &&
+        data.categories[0].size() <= 120
+      )) &&
+      (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 10000)) &&
+      (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 10000)) &&
+      (!('drawableKey' in data) || (data.drawableKey is string && data.drawableKey.size() <= 120)) &&
+      data.promptText is string && data.promptText.size() >= 1 && data.promptText.size() <= 50000 &&
+      (!('toolName' in data) || (data.toolName is string && data.toolName.size() <= 200)) &&
+      (!('toolUrl' in data) || (data.toolUrl is string && data.toolUrl.size() <= 5000)) &&
+      (!('referenceVideoUrl' in data) || (data.referenceVideoUrl is string && data.referenceVideoUrl.size() <= 10000)) &&
+      (!('referenceVideoTitle' in data) || (data.referenceVideoTitle is string && data.referenceVideoTitle.size() <= 200)) &&
+      (!('referenceVideoThumbnailUrl' in data) || (data.referenceVideoThumbnailUrl is string && data.referenceVideoThumbnailUrl.size() <= 10000)) &&
+      data.active is bool &&
+      data.featured is bool &&
+      (!('featuredOrder' in data) || (data.featuredOrder is int || data.featuredOrder is float)) &&
+      (!('showOnHome' in data) || data.showOnHome is bool) &&
+      (data.sortOrder is int || data.sortOrder is float) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'contentType', 'sortOrder', 'active']) &&
+      data.keys().hasOnly(['name', 'contentType', 'sortOrder', 'active']) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+      isValidContentType(data.contentType) &&
+      (data.sortOrder is int || data.sortOrder is float) &&
+      data.active is bool;
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasAll([
+        'adsEnabled',
+        'nativeAdUnitId',
+        'interstitialAdUnitId',
+        'rewardedAdUnitId',
+        'interstitialClickInterval',
+        'videoNativeAdInterval',
+        'imagesNativeAdInterval',
+        'videoInitialPosts',
+        'videoPostsPerLoad',
+        'imagesInitialPosts',
+        'imagesPostsPerLoad',
+        'featuredAutoScrollMs',
+        'featuredMaxItems',
+        'flowUrl',
+        'chatgptUrl',
+        'whatsappChannelUrl',
+        'privacyPolicyUrl',
+        'privacyPolicyBody',
+        'rateUsUrl',
+        'shareAppText'
+      ]) &&
+      data.keys().hasOnly([
+        'showFeaturedSection',
+        'featuredSectionTitle',
+        'featuredMaxItems',
+        'featuredAutoScrollMs',
+        'showHomePhotoSection',
+        'homePhotoSectionTitle',
+        'homePhotoMaxItems',
+        'showHomeVideoSection',
+        'homeVideoSectionTitle',
+        'homeVideoMaxItems',
+        'homeSeeAllLabel',
+        'adsEnabled',
+        'nativeAdUnitId',
+        'interstitialAdUnitId',
+        'rewardedAdUnitId',
+        'interstitialClickInterval',
+        'videoNativeAdInterval',
+        'imagesNativeAdInterval',
+        'videoInitialPosts',
+        'videoPostsPerLoad',
+        'imagesInitialPosts',
+        'imagesPostsPerLoad',
+        'flowUrl',
+        'geminiUrl',
+        'chatgptUrl',
+        'whatsappChannelUrl',
+        'privacyPolicyUrl',
+        'privacyPolicyBody',
+        'rateUsUrl',
+        'shareAppText',
+        'nativeAdInterval',
+        'postsPerLoad',
+        'studioMenuTitle',
+        'studioPageTitle',
+        'studioName',
+        'studioTagline',
+        'studioLogoUrl',
+        'studioLogoText',
+        'studioBadgeText',
+        'showStudioBadge',
+        'studioAboutHeading',
+        'studioBio',
+        'studioSocialHeading',
+        'studioSocialSubtitle',
+        'instagramUrl',
+        'instagramHandle',
+        'instagramIconUrl',
+        'tiktokUrl',
+        'tiktokHandle',
+        'tiktokIconUrl',
+        'websiteUrl',
+        'websiteHandle',
+        'websiteIconUrl',
+        'studioContactHeading',
+        'studioContactTitle',
+        'studioContactMessage',
+        'studioContactIconUrl',
+        'studioWhatsappLabel',
+        'studioWhatsappNumber',
+        'studioContactButtonText',
+        'studioContactButtonUrl',
+        'updatedAt'
+      ]) &&
+      (!('showFeaturedSection' in data) || data.showFeaturedSection is bool) &&
+      (!('featuredSectionTitle' in data) || (data.featuredSectionTitle is string && data.featuredSectionTitle.size() <= 120)) &&
+      (data.featuredMaxItems is int || data.featuredMaxItems is float) && data.featuredMaxItems >= 1 && data.featuredMaxItems <= 20 &&
+      (data.featuredAutoScrollMs is int || data.featuredAutoScrollMs is float) && data.featuredAutoScrollMs >= 500 && data.featuredAutoScrollMs <= 60000 &&
+      (!('showHomePhotoSection' in data) || data.showHomePhotoSection is bool) &&
+      (!('homePhotoSectionTitle' in data) || (data.homePhotoSectionTitle is string && data.homePhotoSectionTitle.size() <= 120)) &&
+      (!('homePhotoMaxItems' in data) || ((data.homePhotoMaxItems is int || data.homePhotoMaxItems is float) && data.homePhotoMaxItems >= 1 && data.homePhotoMaxItems <= 30)) &&
+      (!('showHomeVideoSection' in data) || data.showHomeVideoSection is bool) &&
+      (!('homeVideoSectionTitle' in data) || (data.homeVideoSectionTitle is string && data.homeVideoSectionTitle.size() <= 120)) &&
+      (!('homeVideoMaxItems' in data) || ((data.homeVideoMaxItems is int || data.homeVideoMaxItems is float) && data.homeVideoMaxItems >= 1 && data.homeVideoMaxItems <= 30)) &&
+      (!('homeSeeAllLabel' in data) || (data.homeSeeAllLabel is string && data.homeSeeAllLabel.size() <= 80)) &&
+      data.adsEnabled is bool &&
+      data.nativeAdUnitId is string && data.nativeAdUnitId.size() <= 200 &&
+      data.interstitialAdUnitId is string && data.interstitialAdUnitId.size() <= 200 &&
+      data.rewardedAdUnitId is string && data.rewardedAdUnitId.size() <= 200 &&
+      (data.interstitialClickInterval is int || data.interstitialClickInterval is float) && data.interstitialClickInterval >= 0 && data.interstitialClickInterval <= 100 &&
+      (data.videoNativeAdInterval is int || data.videoNativeAdInterval is float) && data.videoNativeAdInterval >= 0 && data.videoNativeAdInterval <= 100 &&
+      (data.imagesNativeAdInterval is int || data.imagesNativeAdInterval is float) && data.imagesNativeAdInterval >= 0 && data.imagesNativeAdInterval <= 100 &&
+      (data.videoInitialPosts is int || data.videoInitialPosts is float) && data.videoInitialPosts >= 1 && data.videoInitialPosts <= 200 &&
+      (data.videoPostsPerLoad is int || data.videoPostsPerLoad is float) && data.videoPostsPerLoad >= 1 && data.videoPostsPerLoad <= 200 &&
+      (data.imagesInitialPosts is int || data.imagesInitialPosts is float) && data.imagesInitialPosts >= 1 && data.imagesInitialPosts <= 200 &&
+      (data.imagesPostsPerLoad is int || data.imagesPostsPerLoad is float) && data.imagesPostsPerLoad >= 1 && data.imagesPostsPerLoad <= 200 &&
+      data.flowUrl is string && data.flowUrl.size() <= 5000 &&
+      (!('geminiUrl' in data) || (data.geminiUrl is string && data.geminiUrl.size() <= 5000)) &&
+      data.chatgptUrl is string && data.chatgptUrl.size() <= 5000 &&
+      data.whatsappChannelUrl is string && data.whatsappChannelUrl.size() <= 5000 &&
+      data.privacyPolicyUrl is string && data.privacyPolicyUrl.size() <= 5000 &&
+      data.privacyPolicyBody is string && data.privacyPolicyBody.size() <= 50000 &&
+      data.rateUsUrl is string && data.rateUsUrl.size() <= 5000 &&
+      data.shareAppText is string && data.shareAppText.size() <= 5000 &&
+      (!('nativeAdInterval' in data) || ((data.nativeAdInterval is int || data.nativeAdInterval is float) && data.nativeAdInterval >= 0 && data.nativeAdInterval <= 100)) &&
+      (!('postsPerLoad' in data) || ((data.postsPerLoad is int || data.postsPerLoad is float) && data.postsPerLoad >= 1 && data.postsPerLoad <= 200)) &&
+      (!('studioMenuTitle' in data) || (data.studioMenuTitle is string && data.studioMenuTitle.size() <= 120)) &&
+      (!('studioPageTitle' in data) || (data.studioPageTitle is string && data.studioPageTitle.size() <= 120)) &&
+      (!('studioName' in data) || (data.studioName is string && data.studioName.size() <= 120)) &&
+      (!('studioTagline' in data) || (data.studioTagline is string && data.studioTagline.size() <= 200)) &&
+      (!('studioLogoUrl' in data) || (data.studioLogoUrl is string && data.studioLogoUrl.size() <= 5000)) &&
+      (!('studioLogoText' in data) || (data.studioLogoText is string && data.studioLogoText.size() <= 20)) &&
+      (!('studioBadgeText' in data) || (data.studioBadgeText is string && data.studioBadgeText.size() <= 80)) &&
+      (!('showStudioBadge' in data) || data.showStudioBadge is bool) &&
+      (!('studioAboutHeading' in data) || (data.studioAboutHeading is string && data.studioAboutHeading.size() <= 120)) &&
+      (!('studioBio' in data) || (data.studioBio is string && data.studioBio.size() <= 10000)) &&
+      (!('studioSocialHeading' in data) || (data.studioSocialHeading is string && data.studioSocialHeading.size() <= 120)) &&
+      (!('studioSocialSubtitle' in data) || (data.studioSocialSubtitle is string && data.studioSocialSubtitle.size() <= 200)) &&
+      (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 5000)) &&
+      (!('instagramHandle' in data) || (data.instagramHandle is string && data.instagramHandle.size() <= 120)) &&
+      (!('instagramIconUrl' in data) || (data.instagramIconUrl is string && data.instagramIconUrl.size() <= 5000)) &&
+      (!('tiktokUrl' in data) || (data.tiktokUrl is string && data.tiktokUrl.size() <= 5000)) &&
+      (!('tiktokHandle' in data) || (data.tiktokHandle is string && data.tiktokHandle.size() <= 120)) &&
+      (!('tiktokIconUrl' in data) || (data.tiktokIconUrl is string && data.tiktokIconUrl.size() <= 5000)) &&
+      (!('websiteUrl' in data) || (data.websiteUrl is string && data.websiteUrl.size() <= 5000)) &&
+      (!('websiteHandle' in data) || (data.websiteHandle is string && data.websiteHandle.size() <= 120)) &&
+      (!('websiteIconUrl' in data) || (data.websiteIconUrl is string && data.websiteIconUrl.size() <= 5000)) &&
+      (!('studioContactHeading' in data) || (data.studioContactHeading is string && data.studioContactHeading.size() <= 120)) &&
+      (!('studioContactTitle' in data) || (data.studioContactTitle is string && data.studioContactTitle.size() <= 200)) &&
+      (!('studioContactMessage' in data) || (data.studioContactMessage is string && data.studioContactMessage.size() <= 5000)) &&
+      (!('studioContactIconUrl' in data) || (data.studioContactIconUrl is string && data.studioContactIconUrl.size() <= 5000)) &&
+      (!('studioWhatsappLabel' in data) || (data.studioWhatsappLabel is string && data.studioWhatsappLabel.size() <= 80)) &&
+      (!('studioWhatsappNumber' in data) || (data.studioWhatsappNumber is string && data.studioWhatsappNumber.size() <= 40)) &&
+      (!('studioContactButtonText' in data) || (data.studioContactButtonText is string && data.studioContactButtonText.size() <= 80)) &&
+      (!('studioContactButtonUrl' in data) || (data.studioContactButtonUrl is string && data.studioContactButtonUrl.size() <= 5000)) &&
+      (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'label', 'addedAt']) &&
+      data.keys().hasOnly(['email', 'label', 'addedAt']) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+      data.label is string && data.label.size() >= 1 && data.label.size() <= 100 &&
+      data.addedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Prompts: Public read for Android app; Admin-only writes
+    match /prompts/{promptId} {
+      allow get: if isValidId(promptId);
+      allow list: if true;
+
+      allow create: if isSignedIn() &&
+        isValidId(promptId) &&
+        isValidPrompt(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(promptId) &&
+        isValidPrompt(incoming()) &&
+        (('createdAt' in existing() && incoming().createdAt == existing().createdAt) ||
+         (!('createdAt' in existing()) && incoming().createdAt == request.time)) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'description',
+          'contentType',
+          'category',
+          'categories',
+          'thumbnailUrl',
+          'videoUrl',
+          'drawableKey',
+          'promptText',
+          'toolName',
+          'toolUrl',
+          'referenceVideoUrl',
+          'referenceVideoTitle',
+          'referenceVideoThumbnailUrl',
+          'active',
+          'featured',
+          'featuredOrder',
+          'showOnHome',
+          'sortOrder',
+          'createdAt',
+          'updatedAt',
+          'imageUrl',
+          'photoUrl',
+          'thumbnail',
+          'posterUrl',
+          'image',
+          'youtubeUrl',
+          'videoLink',
+          'isFeatured',
+          'is_featured',
+          'isActive',
+          'is_active',
+          'published',
+          'show_on_home',
+          'homeVisible',
+          'featured_order',
+          'featuredPriority',
+          'sort_order',
+          'order',
+          'priority',
+          'prompt',
+          'prompt_text',
+          'text',
+          'tool_name',
+          'ctaLabel',
+          'tool_url',
+          'ctaUrl',
+          'content_type',
+          'type',
+          'name',
+          'created_at',
+          'updated_at',
+          'id',
+          'uid',
+          'slug',
+          'tags',
+          'subtitle',
+          'link',
+          'url',
+          'videoId',
+          'channel',
+          'author',
+          'views',
+          'likes',
+          'status',
+          'visible',
+          'isPublished',
+          'featured_image',
+          'poster',
+          'thumb',
+          'categoryName'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(promptId) && isAdmin();
+    }
+
+    // 2. Categories: Public read for Android app; Admin-only writes
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+
+      allow create: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'contentType',
+          'sortOrder',
+          'active',
+          'category',
+          'title',
+          'label',
+          'type',
+          'content_type',
+          'sort_order',
+          'order',
+          'isActive',
+          'is_active',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+
+    // 3. App Config: Public read for Android app; Admin-only writes
+    match /app_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+
+      allow create: if isSignedIn() &&
+        isValidId(configId) &&
+        configId == 'settings' &&
+        isValidAppConfig(incoming()) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(configId) &&
+        configId == 'settings' &&
+        isValidAppConfig(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'showFeaturedSection',
+          'featuredSectionTitle',
+          'featuredMaxItems',
+          'featuredAutoScrollMs',
+          'showHomePhotoSection',
+          'homePhotoSectionTitle',
+          'homePhotoMaxItems',
+          'showHomeVideoSection',
+          'homeVideoSectionTitle',
+          'homeVideoMaxItems',
+          'homeSeeAllLabel',
+          'adsEnabled',
+          'nativeAdUnitId',
+          'interstitialAdUnitId',
+          'rewardedAdUnitId',
+          'interstitialClickInterval',
+          'videoNativeAdInterval',
+          'imagesNativeAdInterval',
+          'videoInitialPosts',
+          'videoPostsPerLoad',
+          'imagesInitialPosts',
+          'imagesPostsPerLoad',
+          'flowUrl',
+          'geminiUrl',
+          'chatgptUrl',
+          'whatsappChannelUrl',
+          'privacyPolicyUrl',
+          'privacyPolicyBody',
+          'rateUsUrl',
+          'shareAppText',
+          'nativeAdInterval',
+          'postsPerLoad',
+          'studioMenuTitle',
+          'studioPageTitle',
+          'studioName',
+          'studioTagline',
+          'studioLogoUrl',
+          'studioLogoText',
+          'studioBadgeText',
+          'showStudioBadge',
+          'studioAboutHeading',
+          'studioBio',
+          'studioSocialHeading',
+          'studioSocialSubtitle',
+          'instagramUrl',
+          'instagramHandle',
+          'instagramIconUrl',
+          'tiktokUrl',
+          'tiktokHandle',
+          'tiktokIconUrl',
+          'websiteUrl',
+          'websiteHandle',
+          'websiteIconUrl',
+          'studioContactHeading',
+          'studioContactTitle',
+          'studioContactMessage',
+          'studioContactIconUrl',
+          'studioWhatsappLabel',
+          'studioWhatsappNumber',
+          'studioContactButtonText',
+          'studioContactButtonUrl',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(configId) && isAdmin();
+    }
+
+    // 4. Admins allowlist: Strictly restricted to existing admins
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(adminUid) &&
+        isValidAdminUser(incoming()) &&
+        incoming().addedAt == request.time &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(adminUid) &&
+        isValidAdminUser(incoming()) &&
+        incoming().addedAt == existing().addedAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'label']) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(adminUid) && isAdmin();
+    }
+
+    // 5. Connection check endpoint used by startup testConnection()
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

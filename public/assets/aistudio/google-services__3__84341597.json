@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "210445637469",
+    "project_id": "youprompt-f7c41",
+    "storage_bucket": "youprompt-f7c41.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:210445637469:android:f32d985b4fe8d6eccffab4",
+        "android_client_info": {
+          "package_name": "com.aistudio.pickprompt.vtrwqp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "210445637469-c26vb4cum40k7h3fan2qp9bjg63f9djv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBp_D94dnmy0ug9LdWhg7htx3Q3s4_Ioxg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "210445637469-c26vb4cum40k7h3fan2qp9bjg63f9djv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:210445637469:android:d1730013bf9311fdcffab4",
+        "android_client_info": {
+          "package_name": "com.xostudio.youprompt"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "210445637469-c26vb4cum40k7h3fan2qp9bjg63f9djv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBp_D94dnmy0ug9LdWhg7htx3Q3s4_Ioxg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "210445637469-c26vb4cum40k7h3fan2qp9bjg63f9djv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "You Prompt Admin",
+  "description": "Admin panel for managing You Prompt video and photo prompts, dynamic categories, AdMob configuration, and app settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

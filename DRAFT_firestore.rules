@@ -1,0 +1,302 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'collabxo4u@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidContentType(ct) {
+      return ct is string && ct in ['youtube', 'image'];
+    }
+
+    function isValidPrompt(data) {
+      return data.keys().hasAll([
+        'title',
+        'description',
+        'contentType',
+        'category',
+        'thumbnailUrl',
+        'promptText',
+        'active',
+        'featured',
+        'sortOrder',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title',
+        'description',
+        'contentType',
+        'category',
+        'thumbnailUrl',
+        'drawableKey',
+        'promptText',
+        'active',
+        'featured',
+        'sortOrder',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+      data.description is string && data.description.size() <= 1000 &&
+      isValidContentType(data.contentType) &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+      data.thumbnailUrl is string && data.thumbnailUrl.size() <= 2048 &&
+      (!('drawableKey' in data) || (data.drawableKey is string && data.drawableKey.size() <= 120)) &&
+      data.promptText is string && data.promptText.size() >= 1 && data.promptText.size() <= 20000 &&
+      data.active is bool &&
+      data.featured is bool &&
+      (data.sortOrder is int || data.sortOrder is float) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'contentType', 'sortOrder', 'active']) &&
+      data.keys().hasOnly(['name', 'contentType', 'sortOrder', 'active']) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      isValidContentType(data.contentType) &&
+      (data.sortOrder is int || data.sortOrder is float) &&
+      data.active is bool;
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasAll([
+        'adsEnabled',
+        'nativeAdUnitId',
+        'interstitialAdUnitId',
+        'rewardedAdUnitId',
+        'interstitialClickInterval',
+        'videoNativeAdInterval',
+        'imagesNativeAdInterval',
+        'videoInitialPosts',
+        'videoPostsPerLoad',
+        'imagesInitialPosts',
+        'imagesPostsPerLoad',
+        'featuredAutoScrollMs',
+        'featuredMaxItems',
+        'flowUrl',
+        'chatgptUrl',
+        'whatsappChannelUrl',
+        'privacyPolicyUrl',
+        'privacyPolicyBody',
+        'rateUsUrl',
+        'shareAppText'
+      ]) &&
+      data.keys().hasOnly([
+        'adsEnabled',
+        'nativeAdUnitId',
+        'interstitialAdUnitId',
+        'rewardedAdUnitId',
+        'interstitialClickInterval',
+        'videoNativeAdInterval',
+        'imagesNativeAdInterval',
+        'videoInitialPosts',
+        'videoPostsPerLoad',
+        'imagesInitialPosts',
+        'imagesPostsPerLoad',
+        'featuredAutoScrollMs',
+        'featuredMaxItems',
+        'flowUrl',
+        'chatgptUrl',
+        'whatsappChannelUrl',
+        'privacyPolicyUrl',
+        'privacyPolicyBody',
+        'rateUsUrl',
+        'shareAppText'
+      ]) &&
+      data.adsEnabled is bool &&
+      data.nativeAdUnitId is string && data.nativeAdUnitId.size() <= 200 &&
+      data.interstitialAdUnitId is string && data.interstitialAdUnitId.size() <= 200 &&
+      data.rewardedAdUnitId is string && data.rewardedAdUnitId.size() <= 200 &&
+      (data.interstitialClickInterval is int || data.interstitialClickInterval is float) && data.interstitialClickInterval >= 0 && data.interstitialClickInterval <= 100 &&
+      (data.videoNativeAdInterval is int || data.videoNativeAdInterval is float) && data.videoNativeAdInterval >= 0 && data.videoNativeAdInterval <= 100 &&
+      (data.imagesNativeAdInterval is int || data.imagesNativeAdInterval is float) && data.imagesNativeAdInterval >= 0 && data.imagesNativeAdInterval <= 100 &&
+      (data.videoInitialPosts is int || data.videoInitialPosts is float) && data.videoInitialPosts >= 1 && data.videoInitialPosts <= 200 &&
+      (data.videoPostsPerLoad is int || data.videoPostsPerLoad is float) && data.videoPostsPerLoad >= 1 && data.videoPostsPerLoad <= 200 &&
+      (data.imagesInitialPosts is int || data.imagesInitialPosts is float) && data.imagesInitialPosts >= 1 && data.imagesInitialPosts <= 200 &&
+      (data.imagesPostsPerLoad is int || data.imagesPostsPerLoad is float) && data.imagesPostsPerLoad >= 1 && data.imagesPostsPerLoad <= 200 &&
+      (data.featuredAutoScrollMs is int || data.featuredAutoScrollMs is float) && data.featuredAutoScrollMs >= 500 && data.featuredAutoScrollMs <= 60000 &&
+      (data.featuredMaxItems is int || data.featuredMaxItems is float) && data.featuredMaxItems >= 1 && data.featuredMaxItems <= 20 &&
+      data.flowUrl is string && data.flowUrl.size() <= 1000 &&
+      data.chatgptUrl is string && data.chatgptUrl.size() <= 1000 &&
+      data.whatsappChannelUrl is string && data.whatsappChannelUrl.size() <= 1000 &&
+      data.privacyPolicyUrl is string && data.privacyPolicyUrl.size() <= 1000 &&
+      data.privacyPolicyBody is string && data.privacyPolicyBody.size() <= 25000 &&
+      data.rateUsUrl is string && data.rateUsUrl.size() <= 1000 &&
+      data.shareAppText is string && data.shareAppText.size() <= 2000;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'label', 'addedAt']) &&
+      data.keys().hasOnly(['email', 'label', 'addedAt']) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+      data.label is string && data.label.size() >= 1 && data.label.size() <= 100 &&
+      data.addedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Prompts: Public read for Android app; Admin-only writes
+    match /prompts/{promptId} {
+      allow get: if isValidId(promptId);
+      allow list: if true;
+
+      allow create: if isSignedIn() &&
+        isValidId(promptId) &&
+        isValidPrompt(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(promptId) &&
+        isValidPrompt(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'description',
+          'contentType',
+          'category',
+          'thumbnailUrl',
+          'drawableKey',
+          'promptText',
+          'active',
+          'featured',
+          'sortOrder',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(promptId) && isAdmin();
+    }
+
+    // 2. Categories: Public read for Android app; Admin-only writes
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+
+      allow create: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'contentType',
+          'sortOrder',
+          'active'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+
+    // 3. App Config: Public read for Android app; Admin-only writes
+    match /app_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+
+      allow create: if isSignedIn() &&
+        isValidId(configId) &&
+        configId == 'settings' &&
+        isValidAppConfig(incoming()) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(configId) &&
+        configId == 'settings' &&
+        isValidAppConfig(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'adsEnabled',
+          'nativeAdUnitId',
+          'interstitialAdUnitId',
+          'rewardedAdUnitId',
+          'interstitialClickInterval',
+          'videoNativeAdInterval',
+          'imagesNativeAdInterval',
+          'videoInitialPosts',
+          'videoPostsPerLoad',
+          'imagesInitialPosts',
+          'imagesPostsPerLoad',
+          'featuredAutoScrollMs',
+          'featuredMaxItems',
+          'flowUrl',
+          'chatgptUrl',
+          'whatsappChannelUrl',
+          'privacyPolicyUrl',
+          'privacyPolicyBody',
+          'rateUsUrl',
+          'shareAppText'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(configId) && isAdmin();
+    }
+
+    // 4. Admins allowlist: Strictly restricted to existing admins
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(adminUid) &&
+        isValidAdminUser(incoming()) &&
+        incoming().addedAt == request.time &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(adminUid) &&
+        isValidAdminUser(incoming()) &&
+        incoming().addedAt == existing().addedAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'label']) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(adminUid) && isAdmin();
+    }
+
+    // 5. Connection check endpoint used by startup testConnection()
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

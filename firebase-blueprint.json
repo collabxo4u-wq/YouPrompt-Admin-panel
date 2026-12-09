@@ -1,0 +1,594 @@
+{
+  "entities": {
+    "Prompt": {
+      "title": "Prompt",
+      "description": "A Video or Photo prompt post displayed in the You Prompt Android app.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Post title",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "description": "Short description",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary category name matching categories collection",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "categories": {
+          "type": "array",
+          "description": "All selected category names so a post can appear across two or more categories",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "contentType": {
+          "type": "string",
+          "description": "Target tab type in the app: youtube for Video Prompts, image for Photo Prompts",
+          "enum": ["youtube", "image"]
+        },
+        "promptText": {
+          "type": "string",
+          "description": "Full AI prompt string",
+          "minLength": 1,
+          "maxLength": 50000
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "Optional HTTPS / Firebase Storage / Google Drive / YouTube / Dropbox / GitHub / Pinterest URL",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "Optional YouTube/video URL when stored separately from thumbnailUrl",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "drawableKey": {
+          "type": "string",
+          "description": "Optional Android local drawable fallback key (leave empty when using thumbnailUrl)",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "toolName": {
+          "type": "string",
+          "description": "Optional custom CTA button text for Video (youtube) posts (default Try in Flow)",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "toolUrl": {
+          "type": "string",
+          "description": "Optional per-post tool URL for Video posts (falls back to app_config/settings.flowUrl if empty)",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "referenceVideoUrl": {
+          "type": "string",
+          "description": "Optional reference video URL (.mp4/.mov/.webm, Firebase Storage URL, or Google Drive share link) for Video posts",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "referenceVideoTitle": {
+          "type": "string",
+          "description": "Optional short title or instruction for the reference video clip",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "referenceVideoThumbnailUrl": {
+          "type": "string",
+          "description": "Optional preview thumbnail image URL for the reference video clip",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Show/hide post in the app"
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Pin post in the Home top Featured slider"
+        },
+        "featuredOrder": {
+          "type": "number",
+          "description": "Priority inside the Home top Featured slider (higher number = shown first)"
+        },
+        "showOnHome": {
+          "type": "boolean",
+          "description": "Show/hide this post on Home screen sections"
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "General feed priority (higher number = shown first)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "contentType",
+        "promptText",
+        "active",
+        "featured",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Dynamic category chip for Video (youtube) and Images (image) tabs.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Category chip label",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "contentType": {
+          "type": "string",
+          "description": "Target tab type",
+          "enum": ["youtube", "image"]
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Ascending chip display order (lower number = shown first)"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Show/hide category chip"
+        }
+      },
+      "required": ["name", "contentType", "sortOrder", "active"]
+    },
+    "AppConfigSettings": {
+      "title": "AppConfigSettings",
+      "description": "Global Home page controls, ads, pagination, AI tool links, and 3-dot menu settings at app_config/settings.",
+      "type": "object",
+      "properties": {
+        "showFeaturedSection": {
+          "type": "boolean",
+          "description": "Show/hide top Featured slider on Home"
+        },
+        "featuredSectionTitle": {
+          "type": "string",
+          "description": "Heading above top Featured slider",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "featuredMaxItems": {
+          "type": "number",
+          "description": "Max slides in Featured slider (1-20)"
+        },
+        "featuredAutoScrollMs": {
+          "type": "number",
+          "description": "Auto-scroll speed in ms (min 1000)"
+        },
+        "showHomePhotoSection": {
+          "type": "boolean",
+          "description": "Show/hide Photo Prompts row on Home"
+        },
+        "homePhotoSectionTitle": {
+          "type": "string",
+          "description": "Heading for Home Photo row",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "homePhotoMaxItems": {
+          "type": "number",
+          "description": "Max Photo cards on Home (1-30)"
+        },
+        "showHomeVideoSection": {
+          "type": "boolean",
+          "description": "Show/hide Video Prompts row on Home"
+        },
+        "homeVideoSectionTitle": {
+          "type": "string",
+          "description": "Heading for Home Video row",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "homeVideoMaxItems": {
+          "type": "number",
+          "description": "Max Video cards on Home (1-30)"
+        },
+        "homeSeeAllLabel": {
+          "type": "string",
+          "description": "Label for See All > buttons on Home",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "adsEnabled": {
+          "type": "boolean",
+          "description": "Master switch for all ads"
+        },
+        "interstitialClickInterval": {
+          "type": "number",
+          "description": "Show interstitial ad on every Nth post click"
+        },
+        "videoInitialPosts": {
+          "type": "number",
+          "description": "Initial Video posts count"
+        },
+        "videoPostsPerLoad": {
+          "type": "number",
+          "description": "Video posts added on Load More"
+        },
+        "videoNativeAdInterval": {
+          "type": "number",
+          "description": "Native ad after every N Video posts"
+        },
+        "imagesInitialPosts": {
+          "type": "number",
+          "description": "Initial Image posts count"
+        },
+        "imagesPostsPerLoad": {
+          "type": "number",
+          "description": "Image posts added on Load More"
+        },
+        "imagesNativeAdInterval": {
+          "type": "number",
+          "description": "Native ad after every N Image posts"
+        },
+        "nativeAdUnitId": {
+          "type": "string",
+          "description": "AdMob Native Ad Unit ID",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "interstitialAdUnitId": {
+          "type": "string",
+          "description": "AdMob Interstitial Ad Unit ID",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "rewardedAdUnitId": {
+          "type": "string",
+          "description": "AdMob Rewarded Ad Unit ID",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "flowUrl": {
+          "type": "string",
+          "description": "Default Google Flow tool URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "geminiUrl": {
+          "type": "string",
+          "description": "Default Google Gemini tool URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "chatgptUrl": {
+          "type": "string",
+          "description": "Default ChatGPT tool URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "whatsappChannelUrl": {
+          "type": "string",
+          "description": "WhatsApp Channel URL in the 3-dot menu",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "privacyPolicyUrl": {
+          "type": "string",
+          "description": "External Privacy Policy URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "privacyPolicyBody": {
+          "type": "string",
+          "description": "In-app Privacy Policy dialog body if privacyPolicyUrl is blank",
+          "minLength": 0,
+          "maxLength": 50000
+        },
+        "rateUsUrl": {
+          "type": "string",
+          "description": "Custom Rate Us store URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "shareAppText": {
+          "type": "string",
+          "description": "Custom text used by Share the App",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "nativeAdInterval": {
+          "type": "number",
+          "description": "Optional legacy shared native ad interval"
+        },
+        "postsPerLoad": {
+          "type": "number",
+          "description": "Optional legacy shared posts per load"
+        },
+        "studioMenuTitle": {
+          "type": "string",
+          "description": "Overflow/drawer menu label for Made by Xo Studio",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "studioPageTitle": {
+          "type": "string",
+          "description": "Screen header title on Made by Xo Studio page",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "studioName": {
+          "type": "string",
+          "description": "Studio display name",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "studioTagline": {
+          "type": "string",
+          "description": "Studio tagline",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "studioLogoUrl": {
+          "type": "string",
+          "description": "Studio logo image URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "studioLogoText": {
+          "type": "string",
+          "description": "Short monogram fallback when studioLogoUrl is blank",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "studioBadgeText": {
+          "type": "string",
+          "description": "Studio badge label",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "showStudioBadge": {
+          "type": "boolean",
+          "description": "Show/hide official studio badge"
+        },
+        "studioAboutHeading": {
+          "type": "string",
+          "description": "About section heading",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "studioBio": {
+          "type": "string",
+          "description": "Creator bio multiline text",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "studioSocialHeading": {
+          "type": "string",
+          "description": "Social media section heading",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "studioSocialSubtitle": {
+          "type": "string",
+          "description": "Social media section subtitle",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "instagramUrl": {
+          "type": "string",
+          "description": "Instagram profile URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "instagramHandle": {
+          "type": "string",
+          "description": "Instagram handle label",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "instagramIconUrl": {
+          "type": "string",
+          "description": "Custom Instagram icon URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "tiktokUrl": {
+          "type": "string",
+          "description": "TikTok profile URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "tiktokHandle": {
+          "type": "string",
+          "description": "TikTok handle label",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "tiktokIconUrl": {
+          "type": "string",
+          "description": "Custom TikTok icon URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "websiteUrl": {
+          "type": "string",
+          "description": "Studio website URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "websiteHandle": {
+          "type": "string",
+          "description": "Website display handle/label",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "websiteIconUrl": {
+          "type": "string",
+          "description": "Custom website icon URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "studioContactHeading": {
+          "type": "string",
+          "description": "Contact section heading",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "studioContactTitle": {
+          "type": "string",
+          "description": "Contact card title",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "studioContactMessage": {
+          "type": "string",
+          "description": "Contact card message",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "studioContactIconUrl": {
+          "type": "string",
+          "description": "Custom contact icon URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "studioWhatsappLabel": {
+          "type": "string",
+          "description": "WhatsApp field label",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "studioWhatsappNumber": {
+          "type": "string",
+          "description": "WhatsApp phone number",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "studioContactButtonText": {
+          "type": "string",
+          "description": "Contact CTA button text",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "studioContactButtonUrl": {
+          "type": "string",
+          "description": "Optional custom contact CTA URL",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp"
+        }
+      },
+      "required": [
+        "showFeaturedSection",
+        "featuredSectionTitle",
+        "featuredMaxItems",
+        "featuredAutoScrollMs",
+        "showHomePhotoSection",
+        "homePhotoSectionTitle",
+        "homePhotoMaxItems",
+        "showHomeVideoSection",
+        "homeVideoSectionTitle",
+        "homeVideoMaxItems",
+        "homeSeeAllLabel",
+        "adsEnabled",
+        "interstitialClickInterval",
+        "videoInitialPosts",
+        "videoPostsPerLoad",
+        "videoNativeAdInterval",
+        "imagesInitialPosts",
+        "imagesPostsPerLoad",
+        "imagesNativeAdInterval",
+        "nativeAdUnitId",
+        "interstitialAdUnitId",
+        "rewardedAdUnitId",
+        "flowUrl",
+        "geminiUrl",
+        "chatgptUrl",
+        "whatsappChannelUrl",
+        "privacyPolicyUrl",
+        "privacyPolicyBody",
+        "rateUsUrl",
+        "shareAppText"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin UID record granting write access to You Prompt CMS collections.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Admin email address",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "label": {
+          "type": "string",
+          "description": "Admin display label",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin access was granted"
+        }
+      },
+      "required": ["email", "label", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/prompts/{promptId}": {
+      "schema": {
+        "$ref": "#/entities/Prompt"
+      },
+      "description": "Publicly readable prompt posts managed exclusively by authenticated admins."
+    },
+    "/categories/{categoryId}": {
+      "schema": {
+        "$ref": "#/entities/Category"
+      },
+      "description": "Publicly readable dynamic categories managed exclusively by authenticated admins."
+    },
+    "/app_config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/AppConfigSettings"
+      },
+      "description": "Publicly readable remote configuration (app_config/settings) managed exclusively by authenticated admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Admin allowlist documents readable and writable only by existing admins."
+    }
+  }
+}
